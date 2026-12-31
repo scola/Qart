@@ -156,7 +156,7 @@ public class MainActivity extends AppCompatActivity {
         mEditTextView.addTextChangedListener(TextWatcherNewInstance());
 
         final SharedPreferences sharedPref = getPreferences(Context.MODE_PRIVATE);
-        qrText = sharedPref.getString(PREF_TEXT_FOR_QR, str(R.string.default_qr_text));
+        qrText = sharedPref.getString(PREF_TEXT_FOR_QR, "");
 
         pickPhoto.setFixedAspectRatio(true);
 
@@ -359,6 +359,9 @@ public class MainActivity extends AppCompatActivity {
                 Toast.makeText(this, str(R.string.converting), Toast.LENGTH_SHORT).show();
                 return true;
             }
+            if (!requireQrText()) {
+                return true;
+            }
 
             if (editTextView.getVisibility() == View.VISIBLE) {
                 editTextView.setVisibility(View.INVISIBLE);
@@ -546,7 +549,18 @@ public class MainActivity extends AppCompatActivity {
         return cacheDir;
     }
 
+    private boolean requireQrText() {
+        if (qrText == null || qrText.trim().isEmpty()) {
+            editTextView.setVisibility(View.VISIBLE);
+            return false;
+        }
+        return true;
+    }
+
     private void startConvert(final boolean colorful, final int color) {
+        if (!requireQrText()) {
+            return;
+        }
         mConverting = true;
         if (mCurrentMode == NORMAL_MODE) {
             mQRBitmap = CuteR.ProductNormal(qrText, colorful, color);
@@ -998,6 +1012,8 @@ public class MainActivity extends AppCompatActivity {
         if (mCurrentMode == NORMAL_MODE) {
             mQRBitmap = checkTextBitmap;
             pickPhoto.setImageBitmap(mQRBitmap);
+            showSaveMenu();
+            hideRevertMenu();
         }
 
         final SharedPreferences sharedPref = getPreferences(Context.MODE_PRIVATE);
@@ -1159,9 +1175,14 @@ public class MainActivity extends AppCompatActivity {
             case NORMAL_MODE:
                 hideGalleryMenu();
                 hideQrMenu();
+                pickPhoto.setShowSelectFrame(false);
+                if (!requireQrText()) {
+                    pickPhoto.setImageDrawable(null);
+                    hideSaveMenu();
+                    break;
+                }
                 mQRBitmap = CuteR.ProductNormal(qrText, false, Color.BLACK);
                 pickPhoto.setImageBitmap(mQRBitmap);
-                pickPhoto.setShowSelectFrame(false);
                 showSaveMenu();
                 hideRevertMenu();
                 break;
